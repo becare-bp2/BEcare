@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1a73e8">
   <link rel="apple-touch-icon" href="./icon-512.png">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     html, body { width: 100%; height: 100%; overflow: hidden; background-color: #f8f9fa; }
     iframe {
       width: 100%;
@@ -16,9 +16,68 @@
       border: none;
       display: block;
     }
+
+    /* Banner Pop-up Install Otomatis */
+    #install-banner {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      left: 16px;
+      right: 16px;
+      background: #1e1e1e;
+      color: #ffffff;
+      padding: 14px 16px;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      border: 1px solid #333;
+      z-index: 9999;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #install-banner .info { display: flex; align-items: center; gap: 12px; }
+    #install-banner img { width: 42px; height: 42px; border-radius: 10px; }
+    #install-banner h4 { font-size: 14px; margin-bottom: 2px; }
+    #install-banner p { font-size: 12px; color: #b0b0b0; }
+    #btn-install {
+      background: #1a73e8;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #btn-close {
+      background: transparent;
+      color: #888;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+    }
   </style>
 </head>
 <body>
+
+  <!-- Banner Install Otomatis -->
+  <div id="install-banner">
+    <div class="info">
+      <img src="./icon-512.png" alt="BEcare">
+      <div>
+        <h4>Pasang Aplikasi BEcare</h4>
+        <p id="banner-desc">Akses cek tagihan &amp; bayar QRIS lebih cepat</p>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <button id="btn-install">Install</button>
+      <button id="btn-close" aria-label="Tutup">&times;</button>
+    </div>
+  </div>
+
+  <!-- Dashboard Looker Studio -->
   <iframe 
     src="https://lookerstudio.google.com/embed/reporting/3566b74c-0d82-427b-8fa4-26503eebb158/page/MdC2F" 
     allowfullscreen 
@@ -29,6 +88,50 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
     }
+
+    let deferredPrompt;
+    const banner = document.getElementById('install-banner');
+    const btnInstall = document.getElementById('btn-install');
+    const btnClose = document.getElementById('btn-close');
+    const bannerDesc = document.getElementById('banner-desc');
+
+    // 1. Deteksi jika dibuka dari browser internal WhatsApp/IG/FB
+    const ua = navigator.userAgent || navigator.vendor;
+    const isInApp = /WhatsApp|FBAN|FBAV|Instagram/i.test(ua);
+
+    if (isInApp) {
+      banner.style.display = 'flex';
+      bannerDesc.innerText = 'Ketuk titik tiga kanan atas > Buka di Chrome untuk install';
+      btnInstall.style.display = 'none';
+    }
+
+    // 2. Tangkap sinyal install otomatis dari Chrome Android
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      banner.style.display = 'flex';
+      btnInstall.style.display = 'block';
+    });
+
+    // 3. Jalankan pop-up install native Android saat tombol Install diklik
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        banner.style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+
+    // 4. Sembunyikan banner jika aplikasi sudah berhasil ter-install
+    window.addEventListener('appinstalled', () => {
+      banner.style.display = 'none';
+    });
+
+    btnClose.addEventListener('click', () => {
+      banner.style.display = 'none';
+    });
   </script>
 </body>
 </html>
